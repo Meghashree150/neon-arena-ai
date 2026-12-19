@@ -27,4 +27,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 const port = Number(process.env.PORT || 3000);
-server.listen(port, '0.0.0.0', () => console.log('Neon Arena listening on port ' + port));
+server.listen(port, '0.0.0.0', () => console.log('NeonX listening on port ' + port));

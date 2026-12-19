@@ -6,6 +6,7 @@ button{border:0;background:none}a{color:inherit;text-decoration:none}
 .shell{min-height:100vh;display:flex}
 .sidebar{width:222px;flex:none;background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:28px 16px 20px;position:sticky;top:0;height:100vh}
 .brand{display:flex;align-items:center;gap:11px;padding:0 6px 43px}
+.brand img{filter:drop-shadow(0 0 8px #a9ff4933)}
 .brand strong{display:block;font-size:19px;letter-spacing:-1px;line-height:1.15;font-weight:850}.lime{color:var(--lime)}
 .brand small{display:block;font-size:9px;font-weight:750;letter-spacing:2.6px;color:var(--muted);margin-top:4px}
 .nav-label,.field-label,.eyebrow,.count,.version,.xp-caption,.stage-label,.status,.page-footer{font-size:10px;font-weight:750;letter-spacing:1.4px}

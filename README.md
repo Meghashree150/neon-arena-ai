@@ -1,4 +1,4 @@
-# Neon Arena
+# NeonX
 
 A browser-based AI arcade with an animated arena, predictive rivals, three game modes, player progression, achievements and local score history.
 
