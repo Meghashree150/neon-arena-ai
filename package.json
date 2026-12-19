@@ -1,0 +1,9 @@
+{
+  "name": "neon-arena-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An adaptive AI arcade arena built with the web platform.",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
