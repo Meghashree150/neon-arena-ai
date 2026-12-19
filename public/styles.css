@@ -118,3 +118,18 @@ select,input[type=range]{width:100%;accent-color:var(--cyan)}select{padding:9px;
 dialog{max-height:85vh;overflow:auto}
 @media(max-width:1100px){.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intro:after{width:190px;right:8px}}
 @media(max-width:680px){.intro{padding:16px 14px;min-height:106px;margin:12px 0}.intro:after{width:110px;right:0;opacity:.45}.intro .version{display:none}.intro p{max-width:80%}.stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mini-panel{padding:13px}.mini-tabs button{min-width:0;flex:1}.sidebar{gap:5px}.nav-item{padding:7px 5px}.brand .brand-full{width:78px}}
+
+.wave-strip{display:flex;align-items:center;gap:10px;margin:9px 12px 0;padding:8px 12px;border:1px solid #4b426a;border-radius:8px;background:linear-gradient(100deg,#332d4b,#22363d);font-size:12px}
+.wave-strip strong{color:var(--purple)}.wave-strip span{color:var(--muted)}
+.touch-controls{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px 12px;touch-action:none}
+.touch-controls>span{font-size:10px;font-weight:750;letter-spacing:1px;color:var(--muted)}
+.touch-controls>div{display:flex;gap:5px}.touch-controls button{width:35px;height:30px;margin:0;color:var(--cyan);font-size:17px;touch-action:none}
+.touch-controls button:active{background:#29484a;border-color:var(--cyan)}
+.mini-tabs{flex-wrap:wrap}.mini-tabs button{flex:1;min-width:115px}
+#extraInstructions,#extraMessage{color:var(--muted);font-size:13px;line-height:1.5;margin-top:12px}
+.extra-prompt{font-size:clamp(26px,5vw,46px);font-weight:800;letter-spacing:3px;min-height:75px;display:flex;align-items:center;gap:8px;color:var(--text)}
+.extra-prompt span{display:inline-grid;place-items:center;min-width:48px;height:52px;border-radius:9px;background:#303452;color:var(--purple)}
+.extra-prompt .done{background:#254542;color:var(--cyan)}
+.extra-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:480px}
+.extra-keys button{padding:12px 4px;border:1px solid var(--line);border-radius:9px;background:#292e45;font-weight:750;color:var(--cyan)}
+.extra-keys button:disabled{opacity:.5}.extra-keys button:active{border-color:var(--cyan);background:#284440}

@@ -71,7 +71,7 @@ function beep(freq = 620) {
   } catch {}
 }
 const modeInfo = {
-  hunt: ['diamond', 'Collect cores', '90 sec · 3 rivals'],
+  hunt: ['diamond', 'Clear waves', '90 sec · rising difficulty'],
   survival: ['shield', 'Survive pursuit', '60 sec · 4 rivals'],
   sprint: ['clock', 'Beat the clock', '45 sec · 1 rival'],
   campaign: ['layers', 'Unlock stages', '5 levels · core goals']
@@ -184,6 +184,11 @@ function updateHud() {
   };
   for (const [id, value] of Object.entries(values)) if ($(id).textContent !== value) $(id).textContent = value;
   $('dashBtn').disabled = state !== 'playing' || arena.dashCooldown > 0;
+  $('waveStrip').hidden = mode !== 'hunt';
+  if (mode === 'hunt') {
+    $('waveLabel').textContent = 'Wave ' + arena.wave;
+    $('waveGoal').textContent = (arena.coresCollected % 3) + ' / 3 cores · Rivals grow faster each wave';
+  }
 }
 function finish() {
   if (mode === 'campaign' && arena.result().won) {
@@ -393,10 +398,10 @@ function openDialog(title, body) {
 }
 $('closeDialog').onclick = () => $('dialog').close();
 $('helpNav').onclick = () => openDialog('How to play',
-  '<div class="help-guide"><h3>1. Move and collect</h3><p>Use WASD, arrow keys or the on-screen arrows. Collect cyan cores for 100 points each. Avoid pink rivals. You have three health points.</p>' +
+  '<div class="help-guide"><h3>1. Move and collect</h3><p>Use WASD, arrow keys or hold the on-screen arrows. Collect cyan cores for 100 points each. Avoid pink rivals. You have three health points.</p>' +
   '<h3>2. Use abilities</h3><p>Press Shift or tap Dash for a burst of speed. Dash recharges in 4.5 seconds. Gold shields absorb one hit. Purple magnets attract nearby cores for 7 seconds.</p>' +
-  '<h3>3. Choose a mode</h3><p>Core Rush lasts 90 seconds. Survival rewards time alive. Time Trial lasts 45 seconds. Campaign unlocks five levels as you meet each core goal before time runs out.</p>' +
-  '<h3>4. Try the mini games</h3><p>Pulse Memory asks you to repeat a growing light sequence. Target Sprint rewards quick taps on the glowing cell. Use number keys or tap the board.</p>' +
+  '<h3>3. Choose a mode</h3><p>Core Rush lasts 90 seconds. Every 3 cores starts a harder wave with faster rivals and up to 6 opponents. Survival rewards time alive. Time Trial lasts 45 seconds. Campaign unlocks five levels as you meet each core goal.</p>' +
+  '<h3>4. Try the mini games</h3><p>Pulse Memory repeats light sequences. Target Sprint rewards quick taps. Arrow Rush follows directions using arrows or WASD. Color Match asks for the ink color of a word. Each game includes instructions.</p>' +
   '<h3>5. Listen and track progress</h3><p>Use the music button in the top bar to play or stop music. Choose a track and volume in Settings. Scores, achievements and unlocked levels are saved in this browser.</p>' +
   '<p>Choose a difficulty to change rival behavior. Space starts or pauses the arena when a button is not focused.</p></div>');
 $('settingsNav').onclick = () => {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Arena, MODES, LEVELS, STAGES } from '../public/engine.js';
 import { MemoryGame, ReactionGame } from '../public/minigames.js';
+import { ExtraChallenge } from '../public/extra-games.js';
 
 test('each mode initializes its configured rivals and six cores', () => {
   for (const mode of Object.keys(MODES)) {
@@ -101,4 +102,34 @@ test('reaction targets score, level up and end on time', () => {
   assert.equal(game.level, 2);
   assert.ok(game.score > 0);
   assert.equal(game.tick(30100), false);
+});
+test('core rush adds rivals as waves advance', () => {
+  const game = new Arena('hunt');
+  game.bots = [];
+  game.coresCollected = 2;
+  game.cores = [{ ...game.player }];
+  game.step(.01);
+  assert.equal(game.wave, 2);
+  assert.equal(game.bots.length, 4);
+});
+test('arrow challenges grow and complete', () => {
+  const game = new ExtraChallenge('arrows', () => 0);
+  game.start(0);
+  while (game.round < 12) {
+    const sequence = [...game.sequence];
+    for (const direction of sequence) game.answer(direction, 1);
+  }
+  assert.equal(game.level, 4);
+  assert.ok(game.score > 0);
+  assert.equal(game.answer(0, 2), 'end');
+});
+test('color challenges use ink and penalize mistakes', () => {
+  const game = new ExtraChallenge('colors', () => 0);
+  game.start(100);
+  assert.notEqual(game.word, game.ink);
+  const end = game.ends;
+  assert.equal(game.answer((game.ink + 1) % 4, 101), 'miss');
+  assert.equal(game.ends, end - 1000);
+  assert.equal(game.answer(game.ink, 102), 'next');
+  assert.equal(game.round, 1);
 });

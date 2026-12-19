@@ -1,5 +1,5 @@
 export const MODES = {
-  hunt: { name: 'Core Rush', duration: 90, description: 'Collect energy cores while adaptive rivals track your movement.', bots: 3 },
+  hunt: { name: 'Core Rush', duration: 90, description: 'Clear waves of cores as rivals grow faster and more numerous.', bots: 3 },
   survival: { name: 'Survival', duration: 60, description: 'Stay alive as relentless rivals close in.', bots: 4 },
   sprint: { name: 'Time Trial', duration: 45, description: 'Collect as many energy cores as possible before time expires.', bots: 1 },
   campaign: { name: 'Campaign', duration: 45, description: 'Clear five stages by collecting the target number of cores.', bots: 2 }
@@ -30,6 +30,7 @@ export class Arena {
     this.elapsed = 0; this.score = 0; this.coresCollected = 0; this.health = 3;
     this.invulnerable = 0; this.finished = false; this.movingTime = 0;
     this.dashCooldown = 0; this.dashTime = 0; this.dashVector = { x: 1, y: 0 };
+    this.wave = 1;
     this.shield = false; this.magnetTime = 0; this.powerupsCollected = 0;
     this.powerups = [{ type: 'shield', x: 365, y: 355 }, { type: 'magnet', x: 480, y: 180 }];
     this.powerupTimers = { shield: 0, magnet: 0 };
@@ -107,6 +108,18 @@ export class Arena {
         this.cores.splice(i, 1); this.coresCollected++; this.score += 100; this.spawnCore();
       }
     }
+    if (this.mode === 'hunt') {
+      const nextWave = 1 + Math.floor(this.coresCollected / 3);
+      if (nextWave > this.wave) {
+        this.wave = nextWave;
+        const count = Math.min(6, MODES.hunt.bots + this.wave - 1);
+        while (this.bots.length < count) {
+          const x = p.x < this.width / 2 ? 850 : 50;
+          const y = p.y < this.height / 2 ? 430 : 50;
+          this.bots.push({ x, y, timer: 0, tx: x, ty: y, state: 'Hunt' });
+        }
+      }
+    }
     const settings = LEVELS[this.level];
     for (let i = 0; i < this.bots.length; i++) {
       const b = this.bots[i]; b.timer -= dt;
@@ -126,7 +139,8 @@ export class Arena {
         }
       }
       const d = Math.hypot(b.tx - b.x, b.ty - b.y) || 1;
-      const speed = settings.speed * (this.mode === 'campaign' ? STAGES[this.stage - 1].speed : 1) * (1 + Math.min(this.elapsed / 180, 0.3));
+      const waveSpeed = this.mode === 'hunt' ? 1 + Math.min((this.wave - 1) * .10, .8) : 1;
+      const speed = settings.speed * waveSpeed * (this.mode === 'campaign' ? STAGES[this.stage - 1].speed : 1) * (1 + Math.min(this.elapsed / 180, 0.3));
       b.x = clamp(b.x + (b.tx - b.x) / d * Math.min(d, speed * dt), 18, 882);
       b.y = clamp(b.y + (b.ty - b.y) / d * Math.min(d, speed * dt), 18, 462);
       if (distance(b, p) < 32 && this.invulnerable <= 0) {
@@ -142,7 +156,7 @@ export class Arena {
       (this.mode === 'campaign' && this.coresCollected >= STAGES[this.stage - 1].target)) this.finished = true;
   }
   result() {
-    return { mode: this.mode, level: this.level, stage: this.stage, score: this.score, cores: this.coresCollected, powerups: this.powerupsCollected,
+    return { mode: this.mode, level: this.level, stage: this.stage, wave: this.wave, score: this.score, cores: this.coresCollected, powerups: this.powerupsCollected,
       seconds: Math.min(Math.floor(this.elapsed), this.duration), won: this.health > 0 &&
         (this.mode !== 'campaign' || this.coresCollected >= STAGES[this.stage - 1].target) };
   }

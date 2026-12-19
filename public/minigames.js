@@ -1,3 +1,4 @@
+import { mountExtraGame } from './extra-games.js';
 export class MemoryGame {
   constructor(random = Math.random) { this.random = random; this.round = 0; this.sequence = []; this.index = 0; }
   next() {
@@ -35,14 +36,15 @@ export class ReactionGame {
 
 export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = () => {} } = {}) {
   let selected = 'memory', running = false, accepting = false, memory, reaction, interval;
-  let timers = [], disposed = false;
+  let timers = [], disposed = false, stopExtra = null;
   const later = (fn, delay) => { const id = setTimeout(() => { if (!disposed) fn(); }, delay); timers.push(id); };
   function clear() { timers.forEach(clearTimeout); timers = []; clearInterval(interval); running = accepting = false; }
-  root.innerHTML = '<div class="secondary-title"><div class="eyebrow">ARCADE COLLECTION</div><h1>Mini games</h1><p>Two quick challenges with their own levels and records.</p></div>' +
-    '<div class="mini-tabs"><button data-mini="memory"><b>Pulse Memory</b><small>Repeat the lights</small></button><button data-mini="reaction"><b>Target Sprint</b><small>Hit moving targets</small></button></div>' +
-    '<section class="panel mini-panel"><div class="mini-heading"><div><div class="eyebrow muted">MINI GAME</div><h2 id="miniTitle"></h2></div><span class="count" id="miniBest"></span></div>' +
+  root.innerHTML = '<div class="secondary-title"><div class="eyebrow">ARCADE COLLECTION</div><h1>Mini games</h1><p>Four quick challenges with their own levels and records.</p></div>' +
+    '<div class="mini-tabs"><button data-mini="memory"><b>Pulse Memory</b><small>Repeat the lights</small></button><button data-mini="reaction"><b>Target Sprint</b><small>Hit moving targets</small></button>' +
+    '<button data-mini="arrows"><b>Arrow Rush</b><small>Follow directions</small></button><button data-mini="colors"><b>Color Match</b><small>Match the ink</small></button></div>' +
+    '<section class="panel mini-panel" id="standardMini"><div class="mini-heading"><div><div class="eyebrow muted">MINI GAME</div><h2 id="miniTitle"></h2></div><span class="count" id="miniBest"></span></div>' +
     '<p id="miniInstructions"></p><div class="mini-hud"><strong id="miniLevel"></strong><strong id="miniScore"></strong><strong id="miniTime"></strong></div>' +
-    '<div id="miniBoard" class="mini-board"></div><p id="miniMessage" role="status" aria-live="polite"></p><button class="primary-button" id="miniStart">Start challenge</button></section>';
+    '<div id="miniBoard" class="mini-board"></div><p id="miniMessage" role="status" aria-live="polite"></p><button class="primary-button" id="miniStart">Start challenge</button></section><div id="extraMini" hidden></div>';
   const find = id => root.querySelector('#' + id);
   const message = text => { find('miniMessage').textContent = text; };
   function hud(level, score, time) {
@@ -61,7 +63,11 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
   }
   function select(id) {
     clear(); selected = id;
+    if (stopExtra) { stopExtra(); stopExtra = null; }
     root.querySelectorAll('[data-mini]').forEach(b => { b.classList.toggle('selected', b.dataset.mini === id); b.setAttribute('aria-pressed', String(b.dataset.mini === id)); });
+    const extra = id === 'arrows' || id === 'colors';
+    find('standardMini').hidden = extra; find('extraMini').hidden = !extra;
+    if (extra) { stopExtra = mountExtraGame(find('extraMini'), id, { best, onResult, beep }); return; }
     find('miniTitle').textContent = id === 'memory' ? 'Pulse Memory' : 'Target Sprint';
     find('miniInstructions').textContent = id === 'memory'
       ? 'Watch the colored pads light up, then repeat their order. Each level adds a light. Clear all 8 levels to win. Use keys 1–4 or tap the pads.'
@@ -127,5 +133,5 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
   function visibility() { if (document.hidden && running) { clear(); highlight(-1); find('miniStart').disabled = false; message('Challenge paused. Start again when ready.'); } }
   window.addEventListener('keydown', keydown); document.addEventListener('visibilitychange', visibility);
   select('memory');
-  return () => { disposed = true; clear(); window.removeEventListener('keydown', keydown); document.removeEventListener('visibilitychange', visibility); };
+  return () => { disposed = true; clear(); if (stopExtra) stopExtra(); window.removeEventListener('keydown', keydown); document.removeEventListener('visibilitychange', visibility); };
 }
