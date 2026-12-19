@@ -38,7 +38,7 @@ export function mountExtraGame(root, kind, { best, onResult, beep }) {
     '<div class="mini-hud"><strong id="extraLevel"></strong><strong id="extraScore"></strong><strong id="extraTime"></strong></div>' +
     '<div class="extra-prompt" id="extraPrompt">Ready</div><div class="extra-keys" id="extraKeys"></div>' +
     '<p id="extraMessage" role="status" aria-live="polite">Start when you are ready.</p>' +
-    '<button class="primary-button" id="extraStart">Start challenge</button></section>';
+    '<div class="mini-actions"><button class="primary-button" id="extraStart">Start challenge</button><button class="close-game" id="extraClose" hidden>× Close game</button></div></section>';
   const el = id => root.querySelector('#' + id);
   let game, timer, running = false;
   el('extraBest').textContent = 'BEST ' + (best[kind] || 0).toLocaleString();
@@ -64,6 +64,7 @@ export function mountExtraGame(root, kind, { best, onResult, beep }) {
   function finish() {
     if (!running) return;
     running = false; clearInterval(timer); buttons.forEach(b=>b.disabled=true);
+    el('extraClose').hidden = true;
     best[kind] = Math.max(best[kind] || 0, game.score);
     el('extraBest').textContent = 'BEST ' + best[kind].toLocaleString();
     el('extraPrompt').textContent = game.round >= 12 ? 'Complete' : 'Time up';
@@ -86,8 +87,15 @@ export function mountExtraGame(root, kind, { best, onResult, beep }) {
     if (running) return;
     game = new ExtraChallenge(kind); game.start(performance.now()); running = true;
     buttons.forEach(b=>b.disabled=false); el('extraStart').disabled = true;
+    el('extraClose').hidden = false;
     el('extraMessage').textContent = 'Go!'; render();
     timer = setInterval(() => { if (performance.now() >= game.ends) finish(); else render(); }, 100);
+  };
+  el('extraClose').onclick = () => {
+    running = false; game = null; clearInterval(timer); buttons.forEach(b=>b.disabled=true);
+    el('extraClose').hidden = true; el('extraStart').disabled = false; el('extraStart').textContent = 'Start challenge';
+    el('extraPrompt').textContent = 'Ready'; el('extraPrompt').style.color = ''; el('extraPrompt').removeAttribute('aria-label');
+    el('extraMessage').textContent = 'Game closed. Ready when you are.'; render();
   };
   function keydown(e) {
     if (!running || e.repeat) return;
@@ -98,6 +106,7 @@ export function mountExtraGame(root, kind, { best, onResult, beep }) {
   function visibility() {
     if (document.hidden && running) {
       running = false; clearInterval(timer); buttons.forEach(b=>b.disabled=true);
+      el('extraClose').hidden = true;
       el('extraStart').disabled = false; el('extraMessage').textContent = 'Challenge stopped. Start again when ready.';
     }
   }

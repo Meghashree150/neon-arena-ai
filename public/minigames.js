@@ -44,7 +44,7 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
     '<button data-mini="arrows"><b>Arrow Rush</b><small>Follow directions</small></button><button data-mini="colors"><b>Color Match</b><small>Match the ink</small></button></div>' +
     '<section class="panel mini-panel" id="standardMini"><div class="mini-heading"><div><div class="eyebrow muted">MINI GAME</div><h2 id="miniTitle"></h2></div><span class="count" id="miniBest"></span></div>' +
     '<p id="miniInstructions"></p><div class="mini-hud"><strong id="miniLevel"></strong><strong id="miniScore"></strong><strong id="miniTime"></strong></div>' +
-    '<div id="miniBoard" class="mini-board"></div><p id="miniMessage" role="status" aria-live="polite"></p><button class="primary-button" id="miniStart">Start challenge</button></section><div id="extraMini" hidden></div>';
+    '<div id="miniBoard" class="mini-board"></div><p id="miniMessage" role="status" aria-live="polite"></p><div class="mini-actions"><button class="primary-button" id="miniStart">Start challenge</button><button class="close-game" id="miniClose" hidden>× Close game</button></div></section><div id="extraMini" hidden></div>';
   const find = id => root.querySelector('#' + id);
   const message = text => { find('miniMessage').textContent = text; };
   function hud(level, score, time) {
@@ -63,6 +63,7 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
   }
   function select(id) {
     clear(); selected = id;
+    find('miniClose').hidden = true;
     if (stopExtra) { stopExtra(); stopExtra = null; }
     root.querySelectorAll('[data-mini]').forEach(b => { b.classList.toggle('selected', b.dataset.mini === id); b.setAttribute('aria-pressed', String(b.dataset.mini === id)); });
     const extra = id === 'arrows' || id === 'colors';
@@ -79,6 +80,7 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
   function finish(score, text) {
     if (!running) return;
     clear(); highlight(-1); best[selected] = Math.max(best[selected] || 0, score);
+    find('miniClose').hidden = true;
     onResult({ game: selected, score }); find('miniBest').textContent = 'BEST ' + best[selected].toLocaleString();
     find('miniStart').disabled = false; find('miniStart').textContent = 'Play again'; message(text + ' · ' + score + ' points');
   }
@@ -113,6 +115,7 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
   find('miniStart').onclick = () => {
     if (running) return;
     clear(); running = true; find('miniStart').disabled = true;
+    find('miniClose').hidden = false;
     if (selected === 'memory') { memory = new MemoryGame(); playback(); }
     else {
       reaction = new ReactionGame(); reaction.start(performance.now()); highlight(reaction.target);
@@ -124,13 +127,14 @@ export function mountMiniGames(root, { best = {}, onResult = () => {}, beep = ()
       }, 70);
     }
   };
+  find('miniClose').onclick = () => { select(selected); message('Game closed. Ready when you are.'); };
   root.querySelectorAll('[data-mini]').forEach(b => b.onclick = () => select(b.dataset.mini));
   function keydown(e) {
     if (e.repeat || !running || !/^[1-9]$/.test(e.key)) return;
     const i = Number(e.key) - 1;
     if (i < (selected === 'memory' ? 4 : 9)) { e.preventDefault(); choose(i); }
   }
-  function visibility() { if (document.hidden && running) { clear(); highlight(-1); find('miniStart').disabled = false; message('Challenge paused. Start again when ready.'); } }
+  function visibility() { if (document.hidden && running) { clear(); highlight(-1); find('miniStart').disabled = false; find('miniClose').hidden = true; message('Challenge stopped. Start again when ready.'); } }
   window.addEventListener('keydown', keydown); document.addEventListener('visibilitychange', visibility);
   select('memory');
   return () => { disposed = true; clear(); if (stopExtra) stopExtra(); window.removeEventListener('keydown', keydown); document.removeEventListener('visibilitychange', visibility); };

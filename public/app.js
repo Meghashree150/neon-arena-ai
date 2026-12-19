@@ -127,6 +127,7 @@ function setState(next) {
   $('status').innerHTML = '<i></i> ' + status;
   $('startText').textContent = text;
   $('startBtn').firstElementChild.innerHTML = icon(symbol);
+  $('closeGame').hidden = next === 'preview';
   $('stageOverlay').hidden = next !== 'paused' && next !== 'finished';
   if (next === 'paused') { $('overlayTitle').textContent = 'Paused'; $('overlayText').textContent = 'Resume when you are ready.'; }
   if (next === 'finished') {
@@ -143,6 +144,7 @@ function startAction() {
   beep();
 }
 $('startBtn').onclick = startAction;
+$('closeGame').onclick = () => { resetPreview(); beep(); };
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => {
   level = b.dataset.level; profile.level = level; save(); resetPreview(); renderModes(); beep();
 });

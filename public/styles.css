@@ -133,3 +133,5 @@ dialog{max-height:85vh;overflow:auto}
 .extra-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:480px}
 .extra-keys button{padding:12px 4px;border:1px solid var(--line);border-radius:9px;background:#292e45;font-weight:750;color:var(--cyan)}
 .extra-keys button:disabled{opacity:.5}.extra-keys button:active{border-color:var(--cyan);background:#284440}
+.close-game{border:1px solid #594159;border-radius:8px;padding:8px 10px;color:#ffacc5;background:#35283b;font-size:12px;font-weight:700}
+.close-game:hover{background:#493047}.mini-actions{display:flex;align-items:center;gap:10px;margin-top:10px}
