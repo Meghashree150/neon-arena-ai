@@ -1,4 +1,6 @@
-import { Arena, MODES, LEVELS } from './engine.js';
+import { Arena, MODES, LEVELS, STAGES } from './engine.js';
+import { mountMiniGames } from './minigames.js';
+import { ArcadeMusic, TRACKS } from './music.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -21,21 +23,43 @@ const icons = {
   gamepad:'<path d="M8 7h8c3 0 4 3 5 8s-2 5-5 1H8c-3 4-6 4-5-1s2-8 5-8Zm0 3v5m-2-2h4m5-2h.1m3 3h.1"/>',
   diamond:'<path d="m12 2 8 10-8 10-8-10Z"/><path d="M4 12h16M12 2l-3 10 3 10 3-10Z"/>',
   shield:'<path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z"/><path d="m8 12 3 3 5-6"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>'
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
+  music:'<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>'
 };
 function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (icons[name] || '') + '</svg>'; }
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 
-const defaults = { name: 'Player One', sound: false, results: [], level: 'adaptive' };
+const defaults = { name: 'Player One', sound: false, results: [], level: 'adaptive', stageUnlocked: 1, miniBest: {}, miniPlays: 0, musicTrack: 'pulse', musicVolume: 35 };
 let profile;
 try { profile = { ...defaults, ...JSON.parse(localStorage.getItem('neon-arena-profile') || '{}') }; }
 catch { profile = { ...defaults }; }
 if (!Array.isArray(profile.results)) profile.results = [];
 if (!LEVELS[profile.level]) profile.level = 'adaptive';
+profile.stageUnlocked = Math.max(1, Math.min(STAGES.length, Number(profile.stageUnlocked) || 1));
+profile.miniBest ||= {};
 function save() { try { localStorage.setItem('neon-arena-profile', JSON.stringify(profile)); } catch {} }
-let mode = 'hunt', level = profile.level, state = 'preview', page = 'arena';
+let mode = 'hunt', level = profile.level, state = 'preview', page = 'arena', stage = 1, stopMini = null;
 let arena = new Arena(mode, level), last = 0, keys = new Set(), touch = new Set();
 let audioContext;
+const music = new ArcadeMusic();
+music.track = TRACKS[profile.musicTrack] ? profile.musicTrack : 'pulse';
+music.volume = Math.max(0, Math.min(100, Number(profile.musicVolume) || 0)) / 100;
+function musicIndicator() {
+  $('musicToggle').classList.toggle('on', music.enabled);
+  $('musicToggle').setAttribute('aria-pressed', String(music.enabled));
+  $('musicToggle').title = music.enabled ? 'Pause music' : 'Play music';
+}
+$('musicToggle').onclick = async () => {
+  if (music.enabled) music.stop();
+  else await music.play();
+  musicIndicator();
+};
+let resumeMusic = false;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { resumeMusic = music.enabled; if (resumeMusic) music.stop(); }
+  else if (resumeMusic) { resumeMusic = false; await music.play(); }
+  musicIndicator();
+});
 function beep(freq = 620) {
   if (!profile.sound) return;
   try {
@@ -49,7 +73,8 @@ function beep(freq = 620) {
 const modeInfo = {
   hunt: ['diamond', 'Collect cores', '90 sec · 3 rivals'],
   survival: ['shield', 'Survive pursuit', '60 sec · 4 rivals'],
-  sprint: ['clock', 'Beat the clock', '45 sec · 1 rival']
+  sprint: ['clock', 'Beat the clock', '45 sec · 1 rival'],
+  campaign: ['layers', 'Unlock stages', '5 levels · core goals']
 };
 function renderModes() {
   $('modeGrid').innerHTML = Object.entries(MODES).map(([id, m]) =>
@@ -60,14 +85,28 @@ function renderModes() {
   $('modeGrid').querySelectorAll('button').forEach(b => b.onclick = () => {
     mode = b.dataset.mode; resetPreview(); renderModes(); beep();
   });
+  renderStages();
   document.querySelectorAll('[data-level]').forEach(b => {
     b.classList.toggle('selected', b.dataset.level === level);
     b.setAttribute('aria-pressed', String(b.dataset.level === level));
   });
 }
+function renderStages() {
+  $('stageSelect').hidden = mode !== 'campaign';
+  if (mode !== 'campaign') return;
+  $('stageProgress').textContent = profile.stageUnlocked + ' / ' + STAGES.length + ' UNLOCKED';
+  $('stageGrid').innerHTML = STAGES.map((s,i) =>
+    '<button class="stage-button '+(stage===i+1?'selected':'')+'" data-stage="'+(i+1)+'" '+(i+1>profile.stageUnlocked?'disabled':'')+'>'+
+    '<small>LEVEL '+(i+1)+'</small><strong>'+s.name+'</strong><span>'+(i+1>profile.stageUnlocked?'Locked':s.target+' cores')+'</span></button>').join('');
+  $('stageGrid').querySelectorAll('button').forEach(b => b.onclick = () => {
+    stage = Number(b.dataset.stage); resetPreview(); renderStages(); beep();
+  });
+  const s = STAGES[stage - 1];
+  $('stageGoal').textContent = 'Collect '+s.target+' cores within '+s.duration+' seconds to clear this level and unlock the next.';
+}
 function updateProfile() {
   const results = profile.results, cores = results.reduce((n,r) => n + (r.cores || 0), 0);
-  const xp = results.reduce((n,r) => n + 50 + (r.cores || 0) * 10, 0);
+  const xp = results.reduce((n,r) => n + 50 + (r.cores || 0) * 10, 0) + (profile.miniPlays || 0) * 25;
   const rank = Math.floor(xp / 500) + 1;
   $('playerName').textContent = profile.name;
   $('avatar').textContent = (profile.name.trim()[0] || 'P').toUpperCase();
@@ -76,7 +115,7 @@ function updateProfile() {
   $('xpText').textContent = (xp % 500) + ' / 500';
   $('bestScore').textContent = Math.max(0, ...results.map(r => r.score)).toLocaleString();
   $('totalCores').textContent = cores.toLocaleString();
-  $('gamesPlayed').textContent = results.length.toLocaleString();
+  $('gamesPlayed').textContent = (results.length + (profile.miniPlays || 0)).toLocaleString();
   $('soundToggle').innerHTML = icon(profile.sound ? 'volume' : 'mute');
   $('soundToggle').setAttribute('aria-pressed', String(profile.sound));
 }
@@ -91,16 +130,16 @@ function setState(next) {
   $('stageOverlay').hidden = next !== 'paused' && next !== 'finished';
   if (next === 'paused') { $('overlayTitle').textContent = 'Paused'; $('overlayText').textContent = 'Resume when you are ready.'; }
   if (next === 'finished') {
-    $('overlayTitle').textContent = arena.health > 0 ? 'Run complete' : 'Run ended';
+    $('overlayTitle').textContent = arena.result().won ? (mode === 'campaign' ? 'Level '+stage+' cleared' : 'Run complete') : 'Run ended';
     $('overlayText').textContent = arena.score + ' points · ' + arena.coresCollected + ' cores collected';
   }
   keys.clear(); touch.clear(); last = 0;
 }
-function resetPreview() { arena = new Arena(mode, level); setState('preview'); }
+function resetPreview() { arena = new Arena(mode, level, Math.random, stage); setState('preview'); }
 function startAction() {
   if (state === 'playing') setState('paused');
   else if (state === 'paused') setState('playing');
-  else { arena = new Arena(mode, level); setState('playing'); }
+  else { arena = new Arena(mode, level, Math.random, stage); setState('playing'); }
   beep();
 }
 $('startBtn').onclick = startAction;
@@ -139,7 +178,7 @@ function updateHud() {
   const values = {
     hudScore: arena.score.toLocaleString(),
     hudHealth: '♥ '.repeat(arena.health) + '♡ '.repeat(3 - arena.health),
-    hudTime: Math.ceil(Math.max(0, MODES[mode].duration - arena.elapsed)) + 's',
+    hudTime: Math.ceil(Math.max(0, arena.duration - arena.elapsed)) + 's',
     hudPower: [arena.shield ? 'Shield' : '', arena.magnetTime > 0 ? 'Magnet ' + Math.ceil(arena.magnetTime) + 's' : ''].filter(Boolean).join(' · ') || 'None',
     dashText: arena.dashCooldown > 0 ? 'Dash ' + Math.ceil(arena.dashCooldown) + 's' : 'Dash'
   };
@@ -147,6 +186,10 @@ function updateHud() {
   $('dashBtn').disabled = state !== 'playing' || arena.dashCooldown > 0;
 }
 function finish() {
+  if (mode === 'campaign' && arena.result().won) {
+    profile.stageUnlocked = Math.max(profile.stageUnlocked, Math.min(STAGES.length, stage + 1));
+    renderStages();
+  }
   profile.results.unshift({ ...arena.result(), date: new Date().toISOString() });
   profile.results = profile.results.slice(0, 200);
   save(); updateProfile(); setState('finished'); beep(360);
@@ -253,7 +296,7 @@ function draw(t) {
   floor();
   const preview = state === 'preview';
   const p = preview ? { x: 290, y: 255, vx: 1, vy: 0 } : arena.player;
-  const bots = preview ? [{x:600,y:150},{x:710,y:310},{x:510,y:365}].slice(0,MODES[mode].bots) : arena.bots;
+  const bots = preview ? [{x:600,y:150},{x:710,y:310},{x:510,y:365},{x:790,y:210}].slice(0,arena.bots.length) : arena.bots;
   const cores = preview ? [{x:160,y:150},{x:405,y:116},{x:470,y:265},{x:775,y:120},{x:200,y:373},{x:795,y:403}] : arena.cores;
   if (preview) {
     ctx.save();ctx.setLineDash([5,7]);
@@ -286,7 +329,7 @@ function draw(t) {
     arena.effects.forEach(e=>circle(e.x,e.y,35*(1-e.life/.65)+5,null,'rgba(186,255,72,'+e.life+')',3));
     ctx.fillStyle='#0a1621df';ctx.fillRect(18,H-37,260,24);
     ctx.fillStyle='#d5f5e4';ctx.font='bold 13px "Segoe UI", Arial';
-    ctx.fillText('SCORE '+arena.score+'   ·   HP '+arena.health+'   ·   '+Math.ceil(MODES[mode].duration-arena.elapsed)+'s',26,H-20);
+    ctx.fillText('SCORE '+arena.score+'   ·   HP '+arena.health+'   ·   '+Math.ceil(arena.duration-arena.elapsed)+'s',26,H-20);
   }
 }
 function frame(now) {
@@ -312,13 +355,21 @@ const achievements = [
 ];
 function showPage(next) {
   if (state === 'playing') setState('paused');
+  if (stopMini) { stopMini(); stopMini = null; }
   page = next;
   $('arenaPage').hidden = next !== 'arena';
   $('secondaryPage').hidden = next === 'arena';
-  const titles = {arena:'Game arena', leaderboard:'Leaderboard', achievements:'Achievements'};
+  const titles = {arena:'Game arena', mini:'Mini games', leaderboard:'Leaderboard', achievements:'Achievements'};
   $('crumb').textContent = titles[next];
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === next));
   if (next === 'arena') return;
+  if (next === 'mini') {
+    stopMini = mountMiniGames($('secondaryPage'), {
+      best: profile.miniBest, beep,
+      onResult: () => { profile.miniPlays = (profile.miniPlays || 0) + 1; save(); updateProfile(); }
+    });
+    return;
+  }
   let content = '';
   if (next === 'leaderboard') {
     const ranked = [...profile.results].sort((a,b)=>b.score-a.score).slice(0,20);
@@ -342,17 +393,26 @@ function openDialog(title, body) {
 }
 $('closeDialog').onclick = () => $('dialog').close();
 $('helpNav').onclick = () => openDialog('How to play',
-  '<p>Move your hovercraft with WASD, arrow keys, or the on-screen direction buttons.</p>' +
-  '<p>Collect glowing cores for 100 points each. Avoid the pink rivals. You have three health points and brief protection after a hit.</p>' +
-  '<p>Core Rush lasts 90 seconds. Survival rewards time alive. Time Trial gives you 45 seconds to collect cores.</p>' +
-  '<p>Press Shift or tap Dash for a short burst of speed. Dash recharges in 4.5 seconds.</p>' +
-  '<p>Collect the gold shield to absorb one hit. The purple magnet pulls nearby cores toward you for 7 seconds. Power-ups return after 12 seconds.</p>' +
-  '<p>Choose a difficulty to change rival speed and prediction. Use Space to start or pause when the game field is focused.</p>');
+  '<div class="help-guide"><h3>1. Move and collect</h3><p>Use WASD, arrow keys or the on-screen arrows. Collect cyan cores for 100 points each. Avoid pink rivals. You have three health points.</p>' +
+  '<h3>2. Use abilities</h3><p>Press Shift or tap Dash for a burst of speed. Dash recharges in 4.5 seconds. Gold shields absorb one hit. Purple magnets attract nearby cores for 7 seconds.</p>' +
+  '<h3>3. Choose a mode</h3><p>Core Rush lasts 90 seconds. Survival rewards time alive. Time Trial lasts 45 seconds. Campaign unlocks five levels as you meet each core goal before time runs out.</p>' +
+  '<h3>4. Try the mini games</h3><p>Pulse Memory asks you to repeat a growing light sequence. Target Sprint rewards quick taps on the glowing cell. Use number keys or tap the board.</p>' +
+  '<h3>5. Listen and track progress</h3><p>Use the music button in the top bar to play or stop music. Choose a track and volume in Settings. Scores, achievements and unlocked levels are saved in this browser.</p>' +
+  '<p>Choose a difficulty to change rival behavior. Space starts or pauses the arena when a button is not focused.</p></div>');
 $('settingsNav').onclick = () => {
-  openDialog('Player settings', '<form id="settingsForm"><label for="nameInput">Player name</label><input type="text" id="nameInput" maxlength="24" required><button class="primary-button dialog-action" type="submit">Save settings</button></form>');
+  openDialog('Player settings', '<form id="settingsForm"><label for="nameInput">Player name</label><input type="text" id="nameInput" maxlength="24" required>' +
+    '<label for="trackInput">Music track</label><select id="trackInput">'+Object.entries(TRACKS).map(([id,t])=>'<option value="'+id+'">'+t.name+'</option>').join('')+'</select>' +
+    '<label for="volumeInput">Music volume <span id="volumeValue"></span></label><input id="volumeInput" type="range" min="0" max="100">' +
+    '<button class="primary-button dialog-action" type="submit">Save settings</button></form>');
   $('nameInput').value = profile.name;
-  $('settingsForm').onsubmit = e => {
+  $('trackInput').value = music.track;
+  $('volumeInput').value = Math.round(music.volume * 100);
+  const showVolume = () => { $('volumeValue').textContent = $('volumeInput').value + '%'; };
+  showVolume(); $('volumeInput').oninput = showVolume;
+  $('settingsForm').onsubmit = async e => {
     e.preventDefault(); profile.name = $('nameInput').value.trim() || 'Player One';
+    profile.musicTrack = $('trackInput').value; profile.musicVolume = Number($('volumeInput').value);
+    music.setVolume(profile.musicVolume / 100); await music.changeTrack(profile.musicTrack);
     save(); updateProfile(); $('dialog').close();
   };
 };

@@ -1,8 +1,16 @@
 export const MODES = {
   hunt: { name: 'Core Rush', duration: 90, description: 'Collect energy cores while adaptive rivals track your movement.', bots: 3 },
   survival: { name: 'Survival', duration: 60, description: 'Stay alive as relentless rivals close in.', bots: 4 },
-  sprint: { name: 'Time Trial', duration: 45, description: 'Collect as many energy cores as possible before time expires.', bots: 1 }
+  sprint: { name: 'Time Trial', duration: 45, description: 'Collect as many energy cores as possible before time expires.', bots: 1 },
+  campaign: { name: 'Campaign', duration: 45, description: 'Clear five stages by collecting the target number of cores.', bots: 2 }
 };
+export const STAGES = [
+  { name: 'First light', duration: 45, target: 3, bots: 2, speed: .85 },
+  { name: 'Cross current', duration: 45, target: 4, bots: 3, speed: .95 },
+  { name: 'Pulse field', duration: 50, target: 5, bots: 3, speed: 1.05 },
+  { name: 'Ion chase', duration: 55, target: 6, bots: 4, speed: 1.1 },
+  { name: 'Neon frontier', duration: 60, target: 8, bots: 4, speed: 1.2 }
+];
 export const LEVELS = {
   relaxed: { name: 'Relaxed', speed: 65, reaction: 0.8 },
   adaptive: { name: 'Adaptive', speed: 96, reaction: 0.42 },
@@ -11,11 +19,13 @@ export const LEVELS = {
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export class Arena {
-  constructor(mode = 'hunt', level = 'adaptive', random = Math.random) {
+  constructor(mode = 'hunt', level = 'adaptive', random = Math.random, stage = 1) {
     this.mode = mode; this.level = level; this.random = random;
+    this.stage = clamp(Math.floor(stage) || 1, 1, STAGES.length);
     this.width = 900; this.height = 480;
     this.reset();
   }
+  get duration() { return this.mode === 'campaign' ? STAGES[this.stage - 1].duration : MODES[this.mode].duration; }
   reset() {
     this.elapsed = 0; this.score = 0; this.coresCollected = 0; this.health = 3;
     this.invulnerable = 0; this.finished = false; this.movingTime = 0;
@@ -24,8 +34,9 @@ export class Arena {
     this.powerups = [{ type: 'shield', x: 365, y: 355 }, { type: 'magnet', x: 480, y: 180 }];
     this.powerupTimers = { shield: 0, magnet: 0 };
     this.player = { x: 260, y: 260, vx: 0, vy: 0 };
-    this.bots = Array.from({ length: MODES[this.mode].bots }, (_, i) => ({
-      x: 590 + (i % 2) * 130, y: 125 + i * 85, timer: 0, tx: 0, ty: 0, state: 'Patrol'
+    const botCount = this.mode === 'campaign' ? STAGES[this.stage - 1].bots : MODES[this.mode].bots;
+    this.bots = Array.from({ length: botCount }, (_, i) => ({
+      x: 590 + (i % 2) * 130, y: 90 + i * 95, timer: 0, tx: 0, ty: 0, state: 'Patrol'
     }));
     this.cores = [];
     for (let i = 0; i < 6; i++) this.spawnCore();
@@ -115,7 +126,7 @@ export class Arena {
         }
       }
       const d = Math.hypot(b.tx - b.x, b.ty - b.y) || 1;
-      const speed = settings.speed * (1 + Math.min(this.elapsed / 180, 0.3));
+      const speed = settings.speed * (this.mode === 'campaign' ? STAGES[this.stage - 1].speed : 1) * (1 + Math.min(this.elapsed / 180, 0.3));
       b.x = clamp(b.x + (b.tx - b.x) / d * Math.min(d, speed * dt), 18, 882);
       b.y = clamp(b.y + (b.ty - b.y) / d * Math.min(d, speed * dt), 18, 462);
       if (distance(b, p) < 32 && this.invulnerable <= 0) {
@@ -127,10 +138,12 @@ export class Arena {
     if (this.mode === 'survival') this.score = this.coresCollected * 100 + Math.floor(this.elapsed * 10);
     this.effects.forEach(e => e.life -= dt);
     this.effects = this.effects.filter(e => e.life > 0);
-    if (this.health <= 0 || this.elapsed >= MODES[this.mode].duration) this.finished = true;
+    if (this.health <= 0 || this.elapsed >= this.duration ||
+      (this.mode === 'campaign' && this.coresCollected >= STAGES[this.stage - 1].target)) this.finished = true;
   }
   result() {
-    return { mode: this.mode, level: this.level, score: this.score, cores: this.coresCollected, powerups: this.powerupsCollected,
-      seconds: Math.min(Math.floor(this.elapsed), MODES[this.mode].duration), won: this.health > 0 };
+    return { mode: this.mode, level: this.level, stage: this.stage, score: this.score, cores: this.coresCollected, powerups: this.powerupsCollected,
+      seconds: Math.min(Math.floor(this.elapsed), this.duration), won: this.health > 0 &&
+        (this.mode !== 'campaign' || this.coresCollected >= STAGES[this.stage - 1].target) };
   }
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Arena, MODES, LEVELS } from '../public/engine.js';
+import { Arena, MODES, LEVELS, STAGES } from '../public/engine.js';
+import { MemoryGame, ReactionGame } from '../public/minigames.js';
 
 test('each mode initializes its configured rivals and six cores', () => {
   for (const mode of Object.keys(MODES)) {
@@ -69,4 +70,35 @@ test('shield absorbs a hit and magnet attracts nearby cores', () => {
   game.step(.05);
   assert.ok(game.magnetTime > 0);
   assert.ok(core.x < x);
+});
+test('campaign clears only after reaching the stage goal', () => {
+  const game = new Arena('campaign', 'adaptive', () => .5, 3);
+  game.bots = [];
+  assert.equal(game.duration, STAGES[2].duration);
+  game.coresCollected = STAGES[2].target - 1;
+  game.cores = [{ ...game.player }];
+  game.step(.05);
+  assert.equal(game.finished, true);
+  assert.equal(game.result().won, true);
+  const timedOut = new Arena('campaign', 'adaptive');
+  timedOut.bots = []; timedOut.elapsed = timedOut.duration; timedOut.step(.01);
+  assert.equal(timedOut.result().won, false);
+});
+test('memory sequence grows through eight levels', () => {
+  const game = new MemoryGame(() => .6);
+  for (let level = 1; level <= 8; level++) {
+    const sequence = game.next();
+    assert.equal(sequence.length, level);
+    sequence.forEach((pad,i) => assert.equal(game.submit(pad), i < level-1 ? 'correct' : level === 8 ? 'won' : 'next'));
+  }
+  const wrong = new MemoryGame(() => 0); wrong.next();
+  assert.equal(wrong.submit(1), 'wrong');
+});
+test('reaction targets score, level up and end on time', () => {
+  const game = new ReactionGame(() => 0);
+  game.start(100);
+  for (let i = 0; i < 5; i++) assert.equal(game.hit(game.target, 101 + i), true);
+  assert.equal(game.level, 2);
+  assert.ok(game.score > 0);
+  assert.equal(game.tick(30100), false);
 });

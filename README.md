@@ -1,6 +1,6 @@
 # NeonX AI Arcade
 
-Play NeonX in your browser. The website includes three game modes, predictive AI rivals, dash, shield and magnet power-ups, a live HUD, achievements and local score history.
+Play NeonX in your browser. The website includes four arena modes, five unlockable campaign levels, two mini games, predictive AI rivals, power-ups, music, achievements and local score history.
 
 ## Play online
 
@@ -21,6 +21,14 @@ Run `npm test` to check the game simulation.
 
 Scores and settings are stored in the current browser. The leaderboard shows that browser's runs.
 
+## Campaign and mini games
+
+Choose Campaign in the arena and collect the displayed number of cores before time expires. Clearing a level unlocks the next.
+
+Open Mini games to play Pulse Memory or Target Sprint. Repeat the illuminated pads in Memory. In Sprint, tap the glowing cell or press its number to build a combo. Each game displays your best score.
+
+Use the music button in the top bar to start or stop the soundtrack. Settings lets you choose Pulse Circuit, Aurora Drift or Arcade Rush and adjust the volume. Music starts after you press the button.
+
 ## Deployment
 
 The website runs as a Node web service on Render. The included `render.yaml` specifies the build and start commands and the `/health` endpoint. Deploy changes from the GitHub main branch through the Render dashboard.
@@ -30,5 +38,7 @@ The website runs as a Node web service on Render. The included `render.yaml` spe
 - `server.js` serves the website.
 - `public/engine.js` contains game simulation and rival behavior.
 - `public/app.js` handles rendering, controls and player records.
+- `public/minigames.js` contains Pulse Memory and Target Sprint.
+- `public/music.js` generates the looping soundtracks in the browser.
 - `public/logo.svg` and `public/mark.svg` contain the NeonX branding.
 - `test/engine.test.js` covers the game mechanics.

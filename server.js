@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const files = new Set(['index.html', 'styles.css', 'app.js', 'engine.js', 'mark.svg', 'logo.svg']);
+const files = new Set(['index.html', 'styles.css', 'app.js', 'engine.js', 'minigames.js', 'music.js', 'mark.svg', 'logo.svg', 'hero.svg']);
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (pathname === '/health') {

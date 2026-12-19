@@ -18,6 +18,7 @@
       <div class="nav-label">WORKSPACE</div>
       <nav class="navigation" aria-label="Main navigation">
         <button class="nav-item active" data-page="arena"><span data-icon="grid"></span> Game arena</button>
+        <button class="nav-item" data-page="mini"><span data-icon="gamepad"></span> Mini games</button>
         <button class="nav-item" data-page="leaderboard"><span data-icon="trophy"></span> Leaderboard</button>
         <button class="nav-item" data-page="achievements"><span data-icon="medal"></span> Achievements</button>
       </nav>
@@ -38,7 +39,10 @@
     <main class="main">
       <header class="topbar">
         <div class="breadcrumb"><span data-icon="layers"></span><span>Arcade</span><span class="chevron">›</span><strong id="crumb">Game arena</strong></div>
-        <button class="icon-button sound-button" id="soundToggle" title="Toggle sound" aria-label="Toggle sound"><span data-icon="volume"></span></button>
+        <div class="top-actions">
+          <button class="icon-button" id="musicToggle" title="Toggle music" aria-label="Toggle music" aria-pressed="false"><span data-icon="music"></span></button>
+          <button class="icon-button sound-button" id="soundToggle" title="Toggle sound effects" aria-label="Toggle sound effects"><span data-icon="volume"></span></button>
+        </div>
       </header>
       <section id="arenaPage">
         <div class="intro">
@@ -76,8 +80,13 @@
               </div>
             </section>
             <section class="mode-section">
-              <div class="section-heading"><div><div class="eyebrow muted">GAMEPLAY</div><h2>Choose a mode</h2></div><span class="count">03 MODES</span></div>
+              <div class="section-heading"><div><div class="eyebrow muted">GAMEPLAY</div><h2>Choose a mode</h2></div><span class="count">04 MODES</span></div>
               <div class="mode-grid" id="modeGrid"></div>
+              <div class="stage-select panel" id="stageSelect" hidden>
+                <div class="section-heading"><div><div class="eyebrow muted">CAMPAIGN</div><h2>Stage levels</h2></div><span id="stageProgress" class="count"></span></div>
+                <div id="stageGrid" class="stage-grid"></div>
+                <p id="stageGoal"></p>
+              </div>
             </section>
           </div>
           <aside class="insights">

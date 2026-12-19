@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 68" role="img" aria-labelledby="title">
   <title id="title">NeonX AI Arcade</title>
   <defs>
-    <linearGradient id="metal" x2="1" y2="1"><stop stop-color="#e2ff9c"/><stop offset=".5" stop-color="#baff48"/><stop offset="1" stop-color="#72d436"/></linearGradient>
-    <linearGradient id="edge" x2="1" y2="1"><stop stop-color="#d6ff72"/><stop offset="1" stop-color="#54e6d0"/></linearGradient>
+    <linearGradient id="metal" x2="1" y2="1"><stop stop-color="#80ffe4"/><stop offset=".5" stop-color="#b79aff"/><stop offset="1" stop-color="#ff83aa"/></linearGradient>
+    <linearGradient id="edge" x2="1" y2="1"><stop stop-color="#54e6d0"/><stop offset=".5" stop-color="#ae91ff"/><stop offset="1" stop-color="#ff83aa"/></linearGradient>
     <linearGradient id="tile" x2="1" y2="1"><stop stop-color="#29433f"/><stop offset="1" stop-color="#101c29"/></linearGradient>
   </defs>
   <rect x="1" y="2" width="64" height="64" rx="17" fill="url(#tile)" stroke="#41635b"/>
