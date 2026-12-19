@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 68" role="img" aria-labelledby="title">
+  <title id="title">NeonX AI Arcade</title>
+  <defs>
+    <linearGradient id="metal" x2="1" y2="1"><stop stop-color="#e2ff9c"/><stop offset=".5" stop-color="#baff48"/><stop offset="1" stop-color="#72d436"/></linearGradient>
+    <linearGradient id="edge" x2="1" y2="1"><stop stop-color="#d6ff72"/><stop offset="1" stop-color="#54e6d0"/></linearGradient>
+    <linearGradient id="tile" x2="1" y2="1"><stop stop-color="#29433f"/><stop offset="1" stop-color="#101c29"/></linearGradient>
+  </defs>
+  <rect x="1" y="2" width="64" height="64" rx="17" fill="url(#tile)" stroke="#41635b"/>
+  <path d="M12 28V20L33 8l21 12v8M54 40v8L33 60 12 48v-8" fill="none" stroke="url(#edge)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="m17 46 9-22h7l6 12 7-14h7L43 47h-7l-6-13-6 13Z" fill="#388d59" transform="translate(0 3)"/>
+  <path d="m17 44 9-22h7l6 12 7-14h7L43 45h-7l-6-13-6 13Z" fill="url(#metal)" stroke="#d9ff92" stroke-width=".7"/>
+  <circle cx="33" cy="53" r="1.6" fill="#54e6d0"/>
+  <g fill="#edf3f5">
+    <path d="M79 42V17h6l13 16V17h6v25h-6L85 26v16Z"/>
+    <path d="M110 17h22v5h-16v5h14v5h-14v5h16v5h-22Z"/>
+    <path fill-rule="evenodd" d="M143 17h13l6 6v13l-6 6h-13l-6-6V23Zm1 6-1 2v9l2 2h9l2-2v-9l-2-2Z"/>
+    <path d="M168 42V17h6l13 16V17h6v25h-6l-13-16v16Z"/>
+  </g>
+  <path d="m198 17 8 0 8 9 8-9h8l-12 13 12 12h-8l-8-9-8 9h-8l12-12Z" fill="url(#metal)"/>
+  <path d="M79 50h151" stroke="#34474d"/>
+  <text x="79" y="62" fill="#9eb4b7" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="3">AI ARCADE</text>
+  <path d="m218 55 3 4 3-4m3 0 3 4 3-4" fill="none" stroke="#54e6d0" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

@@ -42,3 +42,31 @@ test('runs end at the configured duration and report results', () => {
   assert.equal(game.result().won, true);
   assert.ok(LEVELS.expert.speed > LEVELS.relaxed.speed);
 });
+test('dash moves faster and recharges before reuse', () => {
+  const game = new Arena();
+  game.bots = [];
+  assert.equal(game.dash({ x: 1, y: 0 }), true);
+  assert.equal(game.dash({ x: 1, y: 0 }), false);
+  const x = game.player.x;
+  game.step(.05);
+  assert.ok(game.player.x - x > 25);
+  for (let i = 0; i < 100; i++) game.step(.05);
+  assert.equal(game.dash({ x: 1, y: 0 }), true);
+});
+test('shield absorbs a hit and magnet attracts nearby cores', () => {
+  const game = new Arena();
+  game.powerups = [{ type: 'shield', x: game.player.x, y: game.player.y }];
+  game.bots = [{ ...game.player, timer: 1, tx: game.player.x, ty: game.player.y }];
+  game.step(.05);
+  assert.equal(game.health, 3);
+  assert.equal(game.shield, false);
+  assert.equal(game.powerupsCollected, 1);
+  game.bots = [];
+  game.powerups = [{ type: 'magnet', x: game.player.x, y: game.player.y }];
+  const core = { x: game.player.x + 100, y: game.player.y };
+  game.cores = [core];
+  const x = core.x;
+  game.step(.05);
+  assert.ok(game.magnetTime > 0);
+  assert.ok(core.x < x);
+});
