@@ -58,9 +58,18 @@
                 <div class="stage-label"><span class="stage-dot"></span> GRID 01 <b> / </b> ACTIVE FIELD</div>
                 <div class="stage-overlay" id="stageOverlay" hidden><strong id="overlayTitle"></strong><span id="overlayText"></span></div>
               </div>
+              <div class="match-hud" aria-label="Match information">
+                <div><small>SCORE</small><strong id="hudScore">0</strong></div>
+                <div><small>HEALTH</small><strong id="hudHealth">♥ ♥ ♥</strong></div>
+                <div><small>TIME</small><strong id="hudTime">90s</strong></div>
+                <div class="power-status"><small>POWER-UPS</small><strong id="hudPower">None</strong></div>
+              </div>
               <div class="game-footer">
                 <div class="key-hint"><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>or arrow keys to move</span></div>
-                <button class="primary-button" id="startBtn"><span data-icon="play"></span><span id="startText">Start game</span></button>
+                <div class="game-actions">
+                  <button class="dash-button" id="dashBtn" disabled><span data-icon="zap"></span><span id="dashText">Dash</span><kbd>Shift</kbd></button>
+                  <button class="primary-button" id="startBtn"><span data-icon="play"></span><span id="startText">Start game</span></button>
+                </div>
               </div>
               <div class="touch-controls" id="touchControls" aria-label="Touch movement controls">
                 <button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div>

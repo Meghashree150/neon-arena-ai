@@ -1,5 +1,13 @@
 # NeonX
 
+## Windows desktop app
+
+The native Windows version is in [desktop](desktop/README.md). Download and open
+`desktop/NeonX.exe` on Windows. The source and build script are included in the
+same folder. The executable requires the Windows .NET Framework and is unsigned.
+
+The browser edition remains available below.
+
 A browser-based AI arcade with an animated arena, predictive rivals, three game modes, player progression, achievements and local score history.
 
 ## Run locally

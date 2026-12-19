@@ -115,6 +115,7 @@ const movement = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arr
 window.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,[contenteditable]') || $('dialog').open || page !== 'arena') return;
   const k = e.key.toLowerCase();
+  if (k === 'shift' && !e.repeat && state === 'playing') { e.preventDefault(); activateDash(); }
   if (movement.has(k) && state === 'playing') { e.preventDefault(); keys.add(k); }
   if (k === ' ' && !e.repeat && !e.target.closest('button')) { e.preventDefault(); startAction(); }
 });
@@ -129,6 +130,21 @@ function input() {
   const has = (...ks) => ks.some(k => keys.has(k) || touch.has(k));
   return { x: Number(has('d','arrowright','right')) - Number(has('a','arrowleft','left')),
     y: Number(has('s','arrowdown','down')) - Number(has('w','arrowup','up')) };
+}
+function activateDash() {
+  if (state === 'playing' && arena.dash(input())) { beep(980); updateHud(); }
+}
+$('dashBtn').onclick = activateDash;
+function updateHud() {
+  const values = {
+    hudScore: arena.score.toLocaleString(),
+    hudHealth: '♥ '.repeat(arena.health) + '♡ '.repeat(3 - arena.health),
+    hudTime: Math.ceil(Math.max(0, MODES[mode].duration - arena.elapsed)) + 's',
+    hudPower: [arena.shield ? 'Shield' : '', arena.magnetTime > 0 ? 'Magnet ' + Math.ceil(arena.magnetTime) + 's' : ''].filter(Boolean).join(' · ') || 'None',
+    dashText: arena.dashCooldown > 0 ? 'Dash ' + Math.ceil(arena.dashCooldown) + 's' : 'Dash'
+  };
+  for (const [id, value] of Object.entries(values)) if ($(id).textContent !== value) $(id).textContent = value;
+  $('dashBtn').disabled = state !== 'playing' || arena.dashCooldown > 0;
 }
 function finish() {
   profile.results.unshift({ ...arena.result(), date: new Date().toISOString() });
@@ -193,6 +209,21 @@ function core(c, t) {
   line(-4,-2,4,-2,'#baffed',1.5);
   ctx.restore();
 }
+function powerup(item, t) {
+  const shield = item.type === 'shield', color = shield ? '#ffc66e' : '#b79aff';
+  glow(item.x,item.y,29,shield?'#ffc66e44':'#b79aff44');
+  ctx.save();ctx.translate(item.x,item.y + Math.sin(t*2)*2);
+  const points = Array.from({length:6},(_,i)=>[15*Math.cos(i*Math.PI/3-Math.PI/2),15*Math.sin(i*Math.PI/3-Math.PI/2)]);
+  poly(points,'#20243a',color,2);
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();
+  if (shield) {
+    ctx.moveTo(0,-9);ctx.lineTo(8,-5);ctx.lineTo(7,2);ctx.lineTo(0,9);ctx.lineTo(-7,2);ctx.lineTo(-8,-5);ctx.closePath();
+  } else {
+    ctx.moveTo(-7,-7);ctx.lineTo(-7,1);ctx.arc(0,1,7,Math.PI,0,true);ctx.lineTo(7,-7);
+  }
+  ctx.stroke();ctx.restore();
+}
 function ship(x,y,angle,isPlayer,t) {
   const color = isPlayer ? '#baff48' : '#ff719e';
   glow(x,y,39,isPlayer?'#a5ff463b':'#ff5d9840');
@@ -233,6 +264,7 @@ function draw(t) {
     ctx.save();ctx.setLineDash([4,6]);line(192,279,256,260,'#abed5788',1.7);ctx.restore();
   }
   cores.forEach(c=>core(c,t));
+  (preview ? [{type:'shield',x:365,y:355},{type:'magnet',x:480,y:180}] : arena.powerups).forEach(item=>powerup(item,t));
   bots.forEach((b,i)=>{
     const a=Math.atan2(p.y-b.y,p.x-b.x);
     ship(b.x,b.y,a,false,t);
@@ -241,6 +273,11 @@ function draw(t) {
   if (!arena.invulnerable || Math.floor(t*12)%2===0 || preview) {
     ship(p.x,p.y,Math.atan2(p.vy,p.vx || 0),true,t);
   }
+  if (!preview && arena.shield) circle(p.x,p.y,36,null,'#ffc66e',2);
+  if (!preview && arena.magnetTime > 0) {
+    ctx.save();ctx.setLineDash([3,7]);circle(p.x,p.y,170,null,'#b79aff88',1.5);ctx.restore();
+  }
+  if (!preview && arena.dashTime > 0) glow(p.x,p.y,48,'#baff4855');
   if (preview) {
     tag(p.x,p.y-39,'PLAYER 01','#c2ff62');
     tag(470,232,'CORE','#64e9d3');
@@ -262,7 +299,7 @@ function frame(now) {
     if (arena.health !== health) beep(220);
     if (arena.finished) finish();
   }
-  if (page === 'arena') draw(now/1000);
+  if (page === 'arena') { draw(now/1000); updateHud(); }
   requestAnimationFrame(frame);
 }
 
@@ -308,6 +345,8 @@ $('helpNav').onclick = () => openDialog('How to play',
   '<p>Move your hovercraft with WASD, arrow keys, or the on-screen direction buttons.</p>' +
   '<p>Collect glowing cores for 100 points each. Avoid the pink rivals. You have three health points and brief protection after a hit.</p>' +
   '<p>Core Rush lasts 90 seconds. Survival rewards time alive. Time Trial gives you 45 seconds to collect cores.</p>' +
+  '<p>Press Shift or tap Dash for a short burst of speed. Dash recharges in 4.5 seconds.</p>' +
+  '<p>Collect the gold shield to absorb one hit. The purple magnet pulls nearby cores toward you for 7 seconds. Power-ups return after 12 seconds.</p>' +
   '<p>Choose a difficulty to change rival speed and prediction. Use Space to start or pause when the game field is focused.</p>');
 $('settingsNav').onclick = () => {
   openDialog('Player settings', '<form id="settingsForm"><label for="nameInput">Player name</label><input type="text" id="nameInput" maxlength="24" required><button class="primary-button dialog-action" type="submit">Save settings</button></form>');
